@@ -1,0 +1,35 @@
+# Keeps INDEX.md up to date after entries are merged.
+name: Index
+
+on:
+  push:
+    branches: [main]
+    paths: [hypotheses/**, reviews/**, scripts/validate.py, .github/workflows/index.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: index
+  cancel-in-progress: false
+
+jobs:
+  index:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+      - name: Rebuild INDEX.md
+        run: python3 scripts/validate.py --index
+      - name: Commit if it changed
+        run: |
+          if git diff --quiet -- INDEX.md; then
+            echo "INDEX.md is up to date."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -qm "Update INDEX.md" -- INDEX.md
+          git push -q origin main
